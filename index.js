@@ -1,29 +1,19 @@
-import express from "express";
-import { MongoClient } from 'mongodb';
-import 'dotenv/config'
-const app = express()
-const PORT = 8000
+import "dotenv/config";
+import app from "./src/app.js";
+import { connectDB } from "./src/config/db.js";
 
+const PORT = process.env.PORT || 8000;
 
-const client = new MongoClient(process.env.MONGODB_URI);
-export async function connectToMongoDB() {
+async function startServer() {
   try {
-    await client.connect();
-    console.log("You successfully connected to MongoDB!");
-    return client;
-  } catch (err) {
-    console.dir(err);
+    await connectDB();
+    app.listen(PORT, () => {
+      console.log(`Server is running at http://localhost:${PORT}`);
+    });
+  } catch (error) {
+    console.error("Failed to start server:", error.message);
+    process.exit(1);
   }
 }
 
-connectToMongoDB()
-
-//http://localhost:8000
-
-app.get('/', (req, res) =>{
-    res.send({message:'server is running fine!'})
-})
-
-app.listen(PORT, () => {
-    console.log(`Server is running at ${PORT}`)
-})
+startServer();
