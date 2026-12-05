@@ -4,6 +4,7 @@ import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import { isDBConnected } from "./config/db.js";
 import { notFound, errorHandler } from "./middlewares/errorHandler.js";
+import authRoutes from "./routes/auth.routes.js";
 
 const app = express();
 
@@ -36,6 +37,9 @@ app.get("/api/health", (req, res) => {
     database: isDBConnected() ? "connected" : "disconnected",
   });
 });
+
+// API Routes
+app.use("/api/auth", authRoutes);
 
 // 404 & centralized error handling
 app.use(notFound);
