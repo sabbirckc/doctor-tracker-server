@@ -2,7 +2,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
-import mongoose from "mongoose";
+import { isDBConnected } from "./config/db.js";
 import { notFound, errorHandler } from "./middlewares/errorHandler.js";
 
 const app = express();
@@ -33,7 +33,7 @@ app.get("/api/health", (req, res) => {
   res.json({
     success: true,
     message: "Server is healthy",
-    database: mongoose.connection.readyState === 1 ? "connected" : "disconnected",
+    database: isDBConnected() ? "connected" : "disconnected",
   });
 });
 

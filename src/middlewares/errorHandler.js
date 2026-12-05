@@ -9,27 +9,17 @@ export function errorHandler(err, req, res, next) {
   let message = err.message || "Internal server error";
   let details = err.details || null;
 
-  // Invalid MongoDB ObjectId
-  if (err.name === "CastError") {
+  // Invalid MongoDB ObjectId (BSONError)
+  if (err.name === "BSONError") {
     statusCode = 400;
-    message = `Invalid ${err.path}: ${err.value}`;
+    message = "Invalid ID format";
   }
 
-  // MongoDB duplicate key (e.g., duplicate email)
+  // MongoDB duplicate key error (e.g., duplicate email)
   if (err.code === 11000) {
     statusCode = 409;
-    const field = Object.keys(err.keyValue || {})[0] || "field";
+    const field = Object.keys(err.keyPattern || err.keyValue || {})[0] || "field";
     message = `A record with this ${field} already exists`;
-  }
-
-  // Mongoose schema validation error
-  if (err.name === "ValidationError") {
-    statusCode = 400;
-    message = "Validation failed";
-    details = Object.values(err.errors).map((e) => ({
-      field: e.path,
-      message: e.message,
-    }));
   }
 
   // JWT errors

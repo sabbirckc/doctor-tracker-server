@@ -1,49 +1,22 @@
-import mongoose from "mongoose";
+import { getDB } from "../config/db.js";
 
-const doctorSchema = new mongoose.Schema(
-  {
-    name: {
-      type: String,
-      required: [true, "Doctor name is required"],
-      trim: true,
-    },
-    specialization: {
-      type: String,
-      required: [true, "Specialization is required"],
-      trim: true,
-    },
-    hospital: {
-      type: String,
-      required: [true, "Hospital is required"],
-      trim: true,
-    },
-    phone: {
-      type: String,
-      required: [true, "Phone number is required"],
-      trim: true,
-    },
-    email: {
-      type: String,
-      required: [true, "Email is required"],
-      unique: true,
-      lowercase: true,
-      trim: true,
-    },
-  },
-  { timestamps: true }
-);
+export function getDoctorCollection() {
+  return getDB().collection("doctors");
+}
 
-// Indexes for fast filtering, sorting, pagination, and search
-doctorSchema.index({ createdAt: -1 });
-doctorSchema.index({ specialization: 1, createdAt: -1 });
-doctorSchema.index({ hospital: 1, createdAt: -1 });
-doctorSchema.index({
-  name: "text",
-  specialization: "text",
-  hospital: "text",
-  email: "text",
-});
+export async function ensureDoctorIndexes() {
+  const doctors = getDoctorCollection();
 
-const Doctor = mongoose.model("Doctor", doctorSchema);
-
-export default Doctor;
+  await Promise.all([
+    doctors.createIndex({ email: 1 }, { unique: true }),
+    doctors.createIndex({ createdAt: -1 }),
+    doctors.createIndex({ specialization: 1, createdAt: -1 }),
+    doctors.createIndex({ hospital: 1, createdAt: -1 }),
+    doctors.createIndex({
+      name: "text",
+      specialization: "text",
+      hospital: "text",
+      email: "text",
+    }),
+  ]);
+}
