@@ -103,33 +103,38 @@ export async function listPatients(req, res) {
   }
 
   const skip = (page - 1) * limit;
-  const patientsCollection = getPatientCollection();
+  const [result] = await getPatientCollection()
+    .aggregate([
+      { $match: match },
+      {
+        $facet: {
+          total: [{ $count: "count" }],
+          docs: [
+            { $sort: { createdAt: -1 } },
+            { $skip: skip },
+            { $limit: limit },
+            {
+              $lookup: {
+                from: "doctors",
+                localField: "doctorId",
+                foreignField: "_id",
+                as: "doctorInfo",
+              },
+            },
+            {
+              $addFields: {
+                doctor: { $arrayElemAt: ["$doctorInfo", 0] },
+              },
+            },
+            { $project: { doctorInfo: 0 } },
+          ],
+        },
+      },
+    ])
+    .toArray();
 
-  const [total, docs] = await Promise.all([
-    patientsCollection.countDocuments(match),
-    patientsCollection
-      .aggregate([
-        { $match: match },
-        { $sort: { createdAt: -1 } },
-        { $skip: skip },
-        { $limit: limit },
-        {
-          $lookup: {
-            from: "doctors",
-            localField: "doctorId",
-            foreignField: "_id",
-            as: "doctorInfo",
-          },
-        },
-        {
-          $addFields: {
-            doctor: { $arrayElemAt: ["$doctorInfo", 0] },
-          },
-        },
-        { $project: { doctorInfo: 0 } },
-      ])
-      .toArray(),
-  ]);
+  const total = result?.total?.[0]?.count ?? 0;
+  const docs = result?.docs ?? [];
 
   res.json({
     success: true,

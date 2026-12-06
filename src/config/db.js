@@ -14,7 +14,10 @@ export async function connectDB() {
       throw new Error("MONGODB_URI is missing in .env");
     }
 
-    const mongoClient = new MongoClient(uri);
+    const mongoClient = new MongoClient(uri, {
+      maxPoolSize: 10,
+      serverSelectionTimeoutMS: 5000,
+    });
     connectPromise = mongoClient
       .connect()
       .then((connectedClient) => {

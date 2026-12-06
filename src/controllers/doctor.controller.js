@@ -123,38 +123,43 @@ export async function listDoctors(req, res) {
   }
 
   const skip = (page - 1) * limit;
-  const doctorsCollection = getDoctorCollection();
-
-  const [total, docs] = await Promise.all([
-    doctorsCollection.countDocuments(match),
-    doctorsCollection
-      .aggregate([
-        { $match: match },
-        { $sort: { createdAt: -1 } },
-        { $skip: skip },
-        { $limit: limit },
-        {
-          $lookup: {
-            from: "patients",
-            let: { docId: "$_id" },
-            pipeline: [
-              { $match: { $expr: { $eq: ["$doctorId", "$$docId"] } } },
-              { $count: "count" },
-            ],
-            as: "patientStats",
-          },
-        },
-        {
-          $addFields: {
-            patientCount: {
-              $ifNull: [{ $arrayElemAt: ["$patientStats.count", 0] }, 0],
+  const [result] = await getDoctorCollection()
+    .aggregate([
+      { $match: match },
+      {
+        $facet: {
+          total: [{ $count: "count" }],
+          docs: [
+            { $sort: { createdAt: -1 } },
+            { $skip: skip },
+            { $limit: limit },
+            {
+              $lookup: {
+                from: "patients",
+                let: { docId: "$_id" },
+                pipeline: [
+                  { $match: { $expr: { $eq: ["$doctorId", "$$docId"] } } },
+                  { $count: "count" },
+                ],
+                as: "patientStats",
+              },
             },
-          },
+            {
+              $addFields: {
+                patientCount: {
+                  $ifNull: [{ $arrayElemAt: ["$patientStats.count", 0] }, 0],
+                },
+              },
+            },
+            { $project: { patientStats: 0 } },
+          ],
         },
-        { $project: { patientStats: 0 } },
-      ])
-      .toArray(),
-  ]);
+      },
+    ])
+    .toArray();
+
+  const total = result?.total?.[0]?.count ?? 0;
+  const docs = result?.docs ?? [];
 
   res.json({
     success: true,
