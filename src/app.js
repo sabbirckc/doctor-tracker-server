@@ -2,7 +2,10 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
-import { isDBConnected } from "./config/db.js";
+import { connectDB, isDBConnected } from "./config/db.js";
+import { ensureUserIndexes } from "./models/User.js";
+import { ensureDoctorIndexes } from "./models/Doctor.js";
+import { ensurePatientIndexes } from "./models/Patient.js";
 import { notFound, errorHandler } from "./middlewares/errorHandler.js";
 import authRoutes from "./routes/auth.routes.js";
 import doctorRoutes from "./routes/doctor.routes.js";
@@ -28,6 +31,30 @@ app.use(
 );
 app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
+
+let indexesPromise = null;
+
+async function ensureDatabaseReady(req, res, next) {
+  try {
+    await connectDB();
+    if (!indexesPromise) {
+      indexesPromise = Promise.all([
+        ensureUserIndexes(),
+        ensureDoctorIndexes(),
+        ensurePatientIndexes(),
+      ]).catch((err) => {
+        indexesPromise = null;
+        throw err;
+      });
+    }
+    await indexesPromise;
+    next();
+  } catch (error) {
+    next(error);
+  }
+}
+
+app.use(ensureDatabaseReady);
 
 // Health check routes
 app.get("/", (req, res) => {

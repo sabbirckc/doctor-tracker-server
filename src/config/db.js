@@ -2,21 +2,34 @@ import { MongoClient } from "mongodb";
 
 let client = null;
 let db = null;
+let connectPromise = null;
 
 export async function connectDB() {
-  const uri = process.env.MONGODB_URI;
+  if (db) return db;
 
-  if (!uri) {
-    throw new Error("MONGODB_URI is missing in .env");
+  if (!connectPromise) {
+    const uri = process.env.MONGODB_URI;
+
+    if (!uri) {
+      throw new Error("MONGODB_URI is missing in .env");
+    }
+
+    const mongoClient = new MongoClient(uri);
+    connectPromise = mongoClient
+      .connect()
+      .then((connectedClient) => {
+        client = connectedClient;
+        db = client.db("doctor-tracker");
+        console.log(`MongoDB connected: ${db.databaseName}`);
+        return db;
+      })
+      .catch((err) => {
+        connectPromise = null;
+        throw err;
+      });
   }
 
-  client = new MongoClient(uri);
-  await client.connect();
-
-  db = client.db("doctor-tracker");
-  console.log(`MongoDB connected: ${db.databaseName}`);
-
-  return db;
+  return connectPromise;
 }
 
 export function getDB() {
@@ -35,5 +48,6 @@ export async function closeDB() {
     await client.close();
     client = null;
     db = null;
+    connectPromise = null;
   }
 }
