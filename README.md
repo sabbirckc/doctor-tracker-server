@@ -20,7 +20,7 @@ npm install
 ```
 
 ### 2. Configure Environment Variables
-Create a `.env` file in the project root with:
+Copy `.env.example` to `.env` in the project root:
 ```env
 MONGODB_URI=your_mongodb_connection_string
 PORT=8000
@@ -29,9 +29,10 @@ JWT_SECRET=your_strong_jwt_secret
 JWT_EXPIRES_IN=7d
 ```
 
-### 3. Seed Default Admin & Start Server
+### 3. Seed Admin (+ Optional Demo Data) & Start Server
 ```bash
 npm run seed
+npm run seed:demo
 npm run dev
 ```
 The API runs at [http://localhost:8000](http://localhost:8000) (`GET /api/health` confirms MongoDB connectivity).
