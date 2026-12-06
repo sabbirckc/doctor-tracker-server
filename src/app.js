@@ -11,7 +11,11 @@ import dashboardRoutes from "./routes/dashboard.routes.js";
 
 const app = express();
 
-const CLIENT_URL = process.env.CLIENT_URL || "http://localhost:3000";
+const CLIENT_URL = process.env.CLIENT_URL;
+
+if (!CLIENT_URL) {
+  throw new Error("CLIENT_URL is missing in .env");
+}
 
 app.use(helmet());
 app.use(
